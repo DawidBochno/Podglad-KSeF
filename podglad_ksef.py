@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import traceback
 import xml.etree.ElementTree as ET
 from decimal import Decimal, InvalidOperation
@@ -474,6 +475,11 @@ def to_pdf(edge, html_path, pdf_path):
                         Path(html_path).resolve().as_uri()],  # koduje spacje, #, % i polskie znaki
                        capture_output=True, timeout=120,
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        # nowszy Edge konczy proces startowy przed zapisem PDF - czekamy na plik (do 30 s)
+        for _ in range(120):
+            if os.path.isfile(pdf_path) and os.path.getsize(pdf_path) > 0:
+                break
+            time.sleep(0.25)
     finally:
         shutil.rmtree(prof, ignore_errors=True)  # Edge bywa jeszcze chwile w pamieci i trzyma pliki
     if not os.path.isfile(pdf_path):
